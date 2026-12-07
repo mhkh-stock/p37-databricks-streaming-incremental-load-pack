@@ -1,0 +1,163 @@
+{
+  "scenario": "Beas Traders \u2014 fictional wholesale distributor, Lahore (SAMPLE)",
+  "watermark_days": 3,
+  "batches": [
+    {
+      "batch_id": "batch_01",
+      "file_name": "batch_01_2026-11-02_sales_SAMPLE.csv",
+      "arrival_date": "2026-11-02",
+      "rows_landed": 95,
+      "rows_new": 95,
+      "duplicates_dropped": 0,
+      "late_applied": 0,
+      "totals_corrected": 0,
+      "quarantined": 0
+    },
+    {
+      "batch_id": "batch_02",
+      "file_name": "batch_02_2026-11-03_sales_SAMPLE.csv",
+      "arrival_date": "2026-11-03",
+      "rows_landed": 102,
+      "rows_new": 101,
+      "duplicates_dropped": 0,
+      "late_applied": 0,
+      "totals_corrected": 0,
+      "quarantined": 1
+    },
+    {
+      "batch_id": "batch_03",
+      "file_name": "batch_03_2026-11-04_sales_SAMPLE.csv",
+      "arrival_date": "2026-11-04",
+      "rows_landed": 88,
+      "rows_new": 88,
+      "duplicates_dropped": 0,
+      "late_applied": 0,
+      "totals_corrected": 1,
+      "quarantined": 0
+    },
+    {
+      "batch_id": "batch_04",
+      "file_name": "batch_04_2026-11-05_sales_SAMPLE.csv",
+      "arrival_date": "2026-11-05",
+      "rows_landed": 97,
+      "rows_new": 96,
+      "duplicates_dropped": 1,
+      "late_applied": 2,
+      "totals_corrected": 0,
+      "quarantined": 0
+    },
+    {
+      "batch_id": "batch_05",
+      "file_name": "batch_05_2026-11-06_sales_SAMPLE.csv",
+      "arrival_date": "2026-11-06",
+      "rows_landed": 104,
+      "rows_new": 103,
+      "duplicates_dropped": 0,
+      "late_applied": 0,
+      "totals_corrected": 0,
+      "quarantined": 1
+    },
+    {
+      "batch_id": "batch_06",
+      "file_name": "batch_06_2026-11-07_sales_SAMPLE.csv",
+      "arrival_date": "2026-11-07",
+      "rows_landed": 98,
+      "rows_new": 97,
+      "duplicates_dropped": 1,
+      "late_applied": 0,
+      "totals_corrected": 0,
+      "quarantined": 0
+    }
+  ],
+  "bronze_rows": 584,
+  "silver_rows": 580,
+  "gold_rows": 580,
+  "gold_revenue_pkr": 3964820.0,
+  "silver_revenue_pkr": 3964820.0,
+  "orphan_fact_rows": 0,
+  "fact_price_mismatch": 0,
+  "revenue_per_batch": [
+    {
+      "batch_id": "batch_01",
+      "rows": 95,
+      "revenue_pkr": 577120.0
+    },
+    {
+      "batch_id": "batch_02",
+      "rows": 101,
+      "revenue_pkr": 676300.0
+    },
+    {
+      "batch_id": "batch_03",
+      "rows": 88,
+      "revenue_pkr": 553370.0
+    },
+    {
+      "batch_id": "batch_04",
+      "rows": 96,
+      "revenue_pkr": 677470.0
+    },
+    {
+      "batch_id": "batch_05",
+      "rows": 103,
+      "revenue_pkr": 790560.0
+    },
+    {
+      "batch_id": "batch_06",
+      "rows": 97,
+      "revenue_pkr": 690000.0
+    }
+  ],
+  "rejected": [
+    {
+      "sale_id": "BT-0136",
+      "batch_id": "batch_02",
+      "reason": "unknown_product",
+      "detail": "product_id has no row in the catalogue (ref_product)",
+      "product_id": "PRD-99"
+    },
+    {
+      "sale_id": "BT-0106",
+      "batch_id": "batch_04",
+      "reason": "duplicate",
+      "detail": "sale_id already in silver from an earlier batch (first-seen wins)",
+      "product_id": "PRD-08"
+    },
+    {
+      "sale_id": "BT-0442",
+      "batch_id": "batch_05",
+      "reason": "unknown_product",
+      "detail": "product_id has no row in the catalogue (ref_product)",
+      "product_id": "PRD-98"
+    },
+    {
+      "sale_id": "BT-0203",
+      "batch_id": "batch_06",
+      "reason": "duplicate",
+      "detail": "sale_id already in silver from an earlier batch (first-seen wins)",
+      "product_id": "PRD-08"
+    }
+  ],
+  "late_applied_sale_ids": [
+    "BT-0380",
+    "BT-0381"
+  ],
+  "totals_corrected": [
+    {
+      "sale_id": "BT-0218",
+      "stated_pkr": 12400.0,
+      "correct_pkr": 7400.0
+    }
+  ],
+  "scd2_products": [
+    {
+      "product_id": "PRD-04",
+      "versions": 2
+    }
+  ],
+  "products": 14,
+  "customers": 40,
+  "dim_product_rows": 15,
+  "dim_customer_rows": 40,
+  "dim_date_rows": 6
+}

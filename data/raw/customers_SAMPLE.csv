@@ -1,0 +1,41 @@
+customer_id,customer_name,area,city,signup_date
+CUST-001,Usman Ansari — Mini Mart,Gulberg,Lahore,2025-11-12
+CUST-002,Ayesha Rajput — General Store,Sheikhupura,Lahore,2025-08-20
+CUST-003,Waqar Awan — Super Store,Cantt,Lahore,2025-03-26
+CUST-004,Bilal Malik — Super Store,Model Town,Lahore,2025-09-10
+CUST-005,Shahid Qureshi — Super Store,Raiwind,Lahore,2025-10-19
+CUST-006,Shahid Qureshi — Mini Mart,Gulberg,Lahore,2025-09-20
+CUST-007,Faisal Rajput — Super Store,Model Town,Lahore,2025-01-01
+CUST-008,Sana Rana — General Store,Kasur,Lahore,2025-10-08
+CUST-009,Ahmed Rana — Cash & Carry,Shadman,Lahore,2025-03-27
+CUST-010,Ahmed Mughal — General Store,Iqbal Town,Lahore,2025-12-24
+CUST-011,Waqar Mughal — Karyana Store,Shadman,Lahore,2025-11-10
+CUST-012,Bilal Chaudhry — Cash & Carry,Kasur,Lahore,2025-04-16
+CUST-013,Ali Butt — Cash & Carry,Walled City,Lahore,2025-11-02
+CUST-014,Ayesha Gujjar — General Store,Shadman,Lahore,2025-11-01
+CUST-015,Tariq Qureshi — Karyana Store,Model Town,Lahore,2025-08-21
+CUST-016,Ali Rana — Cash & Carry,Gulberg,Lahore,2025-02-05
+CUST-017,Usman Ansari — Karyana Store,Sheikhupura,Lahore,2025-09-22
+CUST-018,Khalid Rajput — Cash & Carry,Cantt,Lahore,2025-01-19
+CUST-019,Imran Rajput — Cash & Carry,DHA,Lahore,2025-04-04
+CUST-020,Imran Awan — Mini Mart,Shadman,Lahore,2025-09-22
+CUST-021,Ahmed Rana — Cash & Carry,Model Town,Lahore,2025-10-27
+CUST-022,Bilal Butt — Karyana Store,Johar Town,Lahore,2025-08-11
+CUST-023,Usman Butt — General Store,Samanabad,Lahore,2025-01-07
+CUST-024,Khalid Mughal — Super Store,Walled City,Lahore,2025-12-16
+CUST-025,Shahid Rajput — Cash & Carry,Walled City,Lahore,2025-01-28
+CUST-026,Hira Qureshi — Karyana Store,Kasur,Lahore,2025-05-21
+CUST-027,Ahmed Chaudhry — Mini Mart,Shadman,Lahore,2025-01-09
+CUST-028,Ayesha Butt — Cash & Carry,Gujranwala,Lahore,2025-10-12
+CUST-029,Faisal Qureshi — Cash & Carry,Model Town,Lahore,2025-06-16
+CUST-030,Usman Gujjar — Mini Mart,Walled City,Lahore,2025-09-06
+CUST-031,Usman Chaudhry — Cash & Carry,Gulberg,Lahore,2025-08-05
+CUST-032,Bilal Mughal — Cash & Carry,Cantt,Lahore,2025-10-19
+CUST-033,Usman Gujjar — Karyana Store,DHA,Lahore,2025-12-12
+CUST-034,Faisal Sheikh — Karyana Store,Iqbal Town,Lahore,2025-06-27
+CUST-035,Usman Sheikh — Mini Mart,Gujranwala,Lahore,2025-02-09
+CUST-036,Maryam Butt — General Store,Gulberg,Lahore,2025-02-12
+CUST-037,Hira Khan — Karyana Store,Faisal Town,Lahore,2025-11-16
+CUST-038,Hira Malik — Mini Mart,Model Town,Lahore,2025-05-08
+CUST-039,Zainab Butt — Mini Mart,Sheikhupura,Lahore,2025-10-02
+CUST-040,Fatima Gujjar — Cash & Carry,DHA,Lahore,2025-09-19

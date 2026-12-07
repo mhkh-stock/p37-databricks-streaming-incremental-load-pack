@@ -1,0 +1,13 @@
+# Pinned to the exact versions that built this delivery (verified Dec 2026).
+# matplotlib 3.8.4 is the floor: 3.6.3 has no Python 3.12 wheel, so a
+# fresh clone could not install requirements at all (its source build
+# dies downloading freetype 2.6.1). numpy is pinned because
+# src/build_charts.py imports it directly (matplotlib alone would
+# pull it in transitively, but a direct import is a direct pin).
+openpyxl==3.1.2
+reportlab==5.0.1
+matplotlib==3.8.4
+numpy==1.26.4
+# Python 3.12. Ingest, merge and the checks are SQL + stdlib; openpyxl
+# is used only by the workbook build and its checks, reportlab +
+# matplotlib only by the report PDF and the charts.

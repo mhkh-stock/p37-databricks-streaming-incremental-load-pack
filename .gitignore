@@ -1,0 +1,6 @@
+# P37 — Databricks-Style Streaming & Incremental Load Pack
+*.db
+__pycache__/
+*.pyc
+outputs/.recalc/
+.DS_Store

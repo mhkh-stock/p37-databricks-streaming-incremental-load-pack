@@ -1,0 +1,15 @@
+product_id,product_name,category,base_price_pkr,price_change_date,new_price_pkr,current_price_pkr
+PRD-01,Basmati Rice 25kg,Grains,6800,,,6800
+PRD-02,Atta 20kg,Grains,2450,,,2450
+PRD-03,Sugar 50kg,Grains,7200,,,7200
+PRD-04,Cooking Oil 5L,Oils & Ghee,2850,2026-11-05,3050,3050
+PRD-05,Ghee 5kg,Oils & Ghee,3100,,,3100
+PRD-06,Tea 1kg,Beverages,1450,,,1450
+PRD-07,Milk Powder 1kg,Beverages,1650,,,1650
+PRD-08,Masoor Lentils 5kg,Pulses & Spices,1150,,,1150
+PRD-09,Chana Dal 5kg,Pulses & Spices,980,,,980
+PRD-10,Red Chilli Powder 1kg,Pulses & Spices,1250,,,1250
+PRD-11,Laundry Soap Carton,Household,2200,,,2200
+PRD-12,Detergent Powder 5kg,Household,1850,,,1850
+PRD-13,Biscuits Carton 12pc,Snacks,1450,,,1450
+PRD-14,Dates 5kg,Snacks,3900,,,3900

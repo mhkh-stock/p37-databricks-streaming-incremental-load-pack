@@ -1,0 +1,94 @@
+{
+  "seed": 37,
+  "scenario": "Beas Traders \u2014 fictional wholesale distributor, Lahore (SAMPLE)",
+  "watermark_days": 3,
+  "batches": {
+    "batch_01": {
+      "file": "batch_01_2026-11-02_sales_SAMPLE.csv",
+      "date": "2026-11-02",
+      "rows": 95
+    },
+    "batch_02": {
+      "file": "batch_02_2026-11-03_sales_SAMPLE.csv",
+      "date": "2026-11-03",
+      "rows": 102
+    },
+    "batch_03": {
+      "file": "batch_03_2026-11-04_sales_SAMPLE.csv",
+      "date": "2026-11-04",
+      "rows": 88
+    },
+    "batch_04": {
+      "file": "batch_04_2026-11-05_sales_SAMPLE.csv",
+      "date": "2026-11-05",
+      "rows": 97
+    },
+    "batch_05": {
+      "file": "batch_05_2026-11-06_sales_SAMPLE.csv",
+      "date": "2026-11-06",
+      "rows": 104
+    },
+    "batch_06": {
+      "file": "batch_06_2026-11-07_sales_SAMPLE.csv",
+      "date": "2026-11-07",
+      "rows": 98
+    }
+  },
+  "counts": {
+    "landing_rows_total": 584,
+    "products": 14,
+    "customers": 40,
+    "orders": 434
+  },
+  "planted_defects": {
+    "duplicates": [
+      {
+        "sale_id": "BT-0106",
+        "first_seen_batch": "batch_02",
+        "repeated_in_batch": "batch_04"
+      },
+      {
+        "sale_id": "BT-0203",
+        "first_seen_batch": "batch_03",
+        "repeated_in_batch": "batch_06"
+      }
+    ],
+    "late_rows": [
+      {
+        "sale_id": "BT-0380",
+        "sale_date": "2026-11-02",
+        "arrived_in_batch": "batch_04",
+        "days_late": 3
+      },
+      {
+        "sale_id": "BT-0381",
+        "sale_date": "2026-11-02",
+        "arrived_in_batch": "batch_04",
+        "days_late": 3
+      }
+    ],
+    "wrong_total": {
+      "batch": "batch_03",
+      "sale_id": "BT-0218",
+      "stated_pkr": 12400,
+      "correct_pkr": 7400
+    },
+    "unknown_products": [
+      {
+        "product_id": "PRD-99",
+        "batch": "batch_02"
+      },
+      {
+        "product_id": "PRD-98",
+        "batch": "batch_05"
+      }
+    ],
+    "price_change_scd2": {
+      "product_id": "PRD-04",
+      "product_name": "Cooking Oil 5L",
+      "old_price_pkr": 2850,
+      "new_price_pkr": 3050,
+      "effective_from": "2026-11-05"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+batch_id,file_name,arrival_date,rows_landed,rows_new,duplicates_dropped,late_applied,totals_corrected,quarantined
+batch_01,batch_01_2026-11-02_sales_SAMPLE.csv,2026-11-02,95,95,0,0,0,0
+batch_02,batch_02_2026-11-03_sales_SAMPLE.csv,2026-11-03,102,101,0,0,0,1
+batch_03,batch_03_2026-11-04_sales_SAMPLE.csv,2026-11-04,88,88,0,0,1,0
+batch_04,batch_04_2026-11-05_sales_SAMPLE.csv,2026-11-05,97,96,1,2,0,0
+batch_05,batch_05_2026-11-06_sales_SAMPLE.csv,2026-11-06,104,103,0,0,0,1
+batch_06,batch_06_2026-11-07_sales_SAMPLE.csv,2026-11-07,98,97,1,0,0,0
