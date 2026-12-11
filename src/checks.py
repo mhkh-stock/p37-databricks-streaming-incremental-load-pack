@@ -22,6 +22,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -501,6 +502,56 @@ def main():
     pkg = (ROOT / "PACKAGE-NOTE.md").read_text()
     for needle in ("$20", "$65", "$140", "I will build your streaming"):
         check(f"package note: contains {needle!r}", needle in pkg)
+
+    # ---------- variant-input regression (deep review) ----------
+    # A renamed/new batch with an unknown customer, a future-dated
+    # row, a same-batch duplicate, a too-late row and an empty batch
+    # must all be accounted for: landed = kept + duplicates +
+    # quarantined, and gold must still equal silver exactly.
+    with tempfile.TemporaryDirectory() as td:
+        var = Path(td) / "p37"
+        shutil.copytree(ROOT, var, ignore=shutil.ignore_patterns(
+            "*.db", ".recalc", "__pycache__"))
+        last_file = sorted((var / "data" / "landing").glob("*.csv"))[-1]
+        rows = read_csv(last_file)
+        base = dict(rows[0])
+        extra = [dict(base, sale_id="VAR-CUST", customer_id="CUST-99"),
+                 dict(base, sale_id="VAR-FUTURE", sale_date="2026-12-01"),
+                 dict(base, sale_id="VAR-LATE", sale_date="2026-10-29"),
+                 dict(base, sale_id="VAR-DUP"),
+                 dict(base, sale_id="VAR-DUP")]
+        with open(last_file, "a", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+            w.writerows(extra)
+        (var / "data" / "landing" /
+         "batch_07_2026-11-08_sales.csv").write_text(
+            ",".join(rows[0]) + "\n")
+        r1 = subprocess.run([sys.executable, "src/stream_ingest.py"],
+                            cwd=var, capture_output=True, text=True)
+        r2 = subprocess.run([sys.executable, "src/merge.py"],
+                            cwd=var, capture_output=True, text=True)
+        check("variant: ingest+merge survive new/empty batches",
+              r1.returncode == 0 and r2.returncode == 0,
+              (r1.stdout + r1.stderr + r2.stdout + r2.stderr)[-400:])
+        vs = json.loads((var / "outputs" / "stream_summary.json")
+                        .read_text())
+        check("variant: every landed row accounted for",
+              all(b["rows_landed"] == b["rows_new"]
+                  + b["duplicates_dropped"] + b["quarantined"]
+                  for b in vs["batches"]))
+        reasons = {d["sale_id"]: d["reason"] for d in vs["rejected"]}
+        check("variant: unknown customer quarantined by name",
+              reasons.get("VAR-CUST") == "unknown_customer")
+        check("variant: future-dated row quarantined by name",
+              reasons.get("VAR-FUTURE") == "future_dated")
+        check("variant: too-late row counted in quarantined",
+              reasons.get("VAR-LATE") == "late_beyond_watermark")
+        check("variant: gold still equals silver exactly",
+              vs["gold_rows"] == vs["silver_rows"]
+              and vs["gold_revenue_pkr"] == vs["silver_revenue_pkr"])
+        check("variant: empty batch appears in the run log",
+              any(b["batch_id"] == "batch_07" and b["rows_landed"] == 0
+                  for b in vs["batches"]))
 
     # ---------- repo hygiene ----------
     lic = (ROOT / "LICENSE").read_bytes()

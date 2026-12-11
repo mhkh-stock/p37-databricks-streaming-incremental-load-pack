@@ -118,7 +118,7 @@ DLT, watermarks, Unity Catalog) and names what does not map.
 | `src/build_workbook.py` | Builds the workbook: 3 sheets, live formulas incl. _xlfn. MAXIFS/MINIFS/AGGREGATE |
 | `src/recalc.py` | Recalculates the workbook in LibreOffice (headless) |
 | `src/build_report.py` | Builds the 2-page report PDF |
-| `src/checks.py` | Verification suite — 213 checks, all passing (incl. LibreOffice recalc) |
+| `src/checks.py` | Verification suite — 220 checks, all passing (incl. LibreOffice recalc) |
 | `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.8.4`, `numpy==1.26.4` (Python 3.12) |
 
 ## How it fits together
@@ -195,8 +195,8 @@ count for every batch.
 | Household | 68 | 321,850 | 8.12% |
 | **Total** | **580** | **3,964,820** | **100%** |
 
-Grains earn the most money (38.53%) but Pulses & Spices sell more
-lines (124) for far less (9.50%) — the warehouse keeps units and
+Grains earn the most money (38.53%) on 131 lines, while Pulses &
+Spices sell 124 lines for far less (9.50%) — the warehouse keeps units and
 revenue apart on purpose, because "what sells most" has two
 different answers. Top product by revenue is Sugar 50kg
 (PKR 763,200), then Basmati Rice 25kg (PKR 455,600) and Cooking
@@ -235,19 +235,15 @@ lookups, with zero error values.
 ```bash
 pip install -r requirements.txt
 python3 src/generate_data.py   # 6 SAMPLE landing files -> data/landing/
-python3 src/stream_ingest.py   # new files only -> bronze (584 rows)
-python3 src/merge.py           # merge per batch -> silver (580) -> gold
-python3 src/build_charts.py    # 2 charts -> outputs/
-python3 src/build_workbook.py  # outputs/streaming_load_workbook_SAMPLE.xlsx
-python3 src/recalc.py          # LibreOffice recalc -> outputs/.recalc/
-python3 src/build_report.py    # outputs/streaming_load_report_SAMPLE.pdf (2 pages)
+python3 src/stream_ingest.py && python3 src/merge.py   # bronze (584) -> silver (580) -> gold
+python3 src/build_charts.py && python3 src/build_workbook.py && python3 src/recalc.py && python3 src/build_report.py
 python3 src/checks.py          # verification suite — expect all passing
 ```
 
 To reuse it for a real client: point `src/stream_ingest.py` at
 their landing folder, load their catalogue and customers into
 `data/raw/`, set their watermark in `sql/schema.sql` and their
-price changes in the catalogue — then re-run steps 2–8. The
+price changes in the catalogue — then re-run steps 3–5. The
 merge, the workbook and the PDF rebuild themselves from the new
 rows, and `sql/transforms.sql` stays with the client as the kept,
 runnable merge. The `.db` file is never committed; it rebuilds

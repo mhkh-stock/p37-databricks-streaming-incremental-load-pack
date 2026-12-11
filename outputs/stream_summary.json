@@ -120,7 +120,7 @@
       "sale_id": "BT-0106",
       "batch_id": "batch_04",
       "reason": "duplicate",
-      "detail": "sale_id already in silver from an earlier batch (first-seen wins)",
+      "detail": "sale_id already in silver or repeated in this batch (first-seen wins)",
       "product_id": "PRD-08"
     },
     {
@@ -134,13 +134,37 @@
       "sale_id": "BT-0203",
       "batch_id": "batch_06",
       "reason": "duplicate",
-      "detail": "sale_id already in silver from an earlier batch (first-seen wins)",
+      "detail": "sale_id already in silver or repeated in this batch (first-seen wins)",
       "product_id": "PRD-08"
     }
   ],
   "late_applied_sale_ids": [
     "BT-0380",
     "BT-0381"
+  ],
+  "late_applied_detail": [
+    {
+      "sale_id": "BT-0380",
+      "sale_date": "2026-11-02",
+      "arrival_date": "2026-11-05",
+      "late_days": 3
+    },
+    {
+      "sale_id": "BT-0381",
+      "sale_date": "2026-11-02",
+      "arrival_date": "2026-11-05",
+      "late_days": 3
+    }
+  ],
+  "scd2_detail": [
+    {
+      "product_id": "PRD-04",
+      "product_name": "Cooking Oil 5L",
+      "versions": 2,
+      "old_price_pkr": 2850.0,
+      "new_price_pkr": 3050.0,
+      "valid_from": "2026-11-05"
+    }
   ],
   "totals_corrected": [
     {

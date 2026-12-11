@@ -71,8 +71,8 @@ def main():
     ws.title = "Dashboard"
     ws["A1"] = ("P37 — Databricks-Style Streaming & Incremental Load Pack")
     ws["A1"].font = TITLE_FONT
-    ws["A2"] = ("Beas Traders, Lahore — SAMPLE data, 2–7 Nov 2026 · "
-                "6 micro-batches · every KPI below is a live formula "
+    ws["A2"] = (f"Beas Traders, Lahore — SAMPLE data · {n} "
+                "micro-batches · every KPI below is a live formula "
                 "over the Batches and Gold Summary sheets")
     ws["A2"].font = Font(italic=True, size=10)
     ws.merge_cells("A2:F2")
@@ -96,9 +96,9 @@ def main():
          "arrived up to 3 days after the sale date"),
         ("Totals corrected", f"=SUM(Batches!H2:H{last})",
          "stated line total was not qty x price"),
-        ("Rows quarantined (unknown product)",
+        ("Rows quarantined (all reasons)",
          f"=SUM(Batches!I2:I{last})",
-         "product_id with no catalogue row"),
+         "unknown product/customer, invalid, future or too-late rows"),
         ("Best batch revenue (PKR)",
          f"=_xlfn.MAXIFS(Batches!J2:J{last},Batches!J2:J{last},\">0\")",
          "MAXIFS over batch revenue"),
@@ -165,7 +165,7 @@ def main():
         wb2.cell(row=row, column=7, value=b["late_applied"])
         wb2.cell(row=row, column=8, value=b["totals_corrected"])
         wb2.cell(row=row, column=9, value=b["quarantined"])
-        c = wb2.cell(row=row, column=10, value=rev[b["batch_id"]])
+        c = wb2.cell(row=row, column=10, value=rev.get(b["batch_id"], 0))
         c.number_format = PKR_FMT
     tot = 2 + n
     wb2.cell(row=tot, column=1, value="TOTAL").font = Font(bold=True)
@@ -225,11 +225,17 @@ def main():
         c = ws3.cell(row=row, column=3, value=revenue)
         c.number_format = PKR_FMT
     r = r + 1 + len(top_products) + 1
-    ws3.cell(row=r, column=1,
-            value="SCD Type 2: Cooking Oil 5L (PRD-04) PKR 2,850 -> "
-                  "PKR 3,050 from 2026-11-05 — dim_product holds 2 "
-                  "versions (15 rows for 14 products); old sales keep "
-                  "the old price.").font = Font(italic=True, size=10)
+    for d in s.get("scd2_detail", []):
+        ws3.cell(row=r, column=1,
+                value=f"SCD Type 2: {d['product_name']} "
+                      f"({d['product_id']}) PKR {d['old_price_pkr']:,.0f} "
+                      f"-> PKR {d['new_price_pkr']:,.0f} from "
+                      f"{d['valid_from']} — dim_product holds "
+                      f"{d['versions']} versions "
+                      f"({s['dim_product_rows']} rows for "
+                      f"{s['products']} products); old sales keep "
+                      f"the old price.").font = Font(italic=True, size=10)
+        r += 1
     ws3.merge_cells(start_row=r, start_column=1, end_row=r, end_column=4)
     ws3.column_dimensions["A"].width = 26
     ws3.column_dimensions["B"].width = 12

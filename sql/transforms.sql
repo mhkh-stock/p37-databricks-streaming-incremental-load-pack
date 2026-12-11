@@ -21,40 +21,78 @@
 -- re-running the merge never double-counts a batch.
 
 -- == STEP: merge_batch ==
--- 1. duplicates
+-- Eligible = known product + known customer + valid qty/price +
+-- sale_date inside [arrival-3d, arrival]. Anything else is
+-- quarantined with its reason (never silently dropped in gold).
+-- 1. duplicates: already in silver, OR a later copy of an eligible
+--    row inside this same batch (first copy wins).
 INSERT OR IGNORE INTO silver_rejected
     (sale_id, batch_id, reason, detail, product_id)
 SELECT sale_id, :batch_id, 'duplicate',
-       'sale_id already in silver from an earlier batch (first-seen wins)',
+       'sale_id already in silver or repeated in this batch (first-seen wins)',
        product_id
-FROM bronze_sales
+FROM bronze_sales b
 WHERE batch_id = :batch_id
-  AND sale_id IN (SELECT sale_id FROM silver_sales);
+  AND (sale_id IN (SELECT sale_id FROM silver_sales)
+       OR EXISTS (SELECT 1 FROM bronze_sales b2
+                  WHERE b2.batch_id = b.batch_id
+                    AND b2.sale_id = b.sale_id AND b2.rowid < b.rowid
+                    AND b2.product_id IN (SELECT product_id FROM ref_product)
+                    AND b2.customer_id IN (SELECT customer_id FROM ref_customer)
+                    AND b2.qty > 0 AND b2.unit_price_pkr > 0
+                    AND julianday(b2.arrival_date) - julianday(b2.sale_date)
+                        BETWEEN 0 AND 3));
 
--- 2. unknown products (not already in silver)
+-- 2. quarantines (not already in silver, not a same-batch repeat):
+-- unknown product / unknown customer / invalid values / future date /
+-- late beyond the 3-day watermark. One reason per row, first match.
 INSERT OR IGNORE INTO silver_rejected
     (sale_id, batch_id, reason, detail, product_id)
-SELECT sale_id, :batch_id, 'unknown_product',
-       'product_id has no row in the catalogue (ref_product)',
+SELECT sale_id, :batch_id,
+       CASE
+         WHEN product_id NOT IN (SELECT product_id FROM ref_product)
+           THEN 'unknown_product'
+         WHEN customer_id NOT IN (SELECT customer_id FROM ref_customer)
+           THEN 'unknown_customer'
+         WHEN qty <= 0 OR unit_price_pkr <= 0 OR line_amount_pkr < 0
+           THEN 'invalid_value'
+         WHEN julianday(sale_date) IS NULL
+              OR julianday(arrival_date) IS NULL
+           THEN 'invalid_date'
+         WHEN sale_date > arrival_date THEN 'future_dated'
+         ELSE 'late_beyond_watermark' END,
+       CASE
+         WHEN product_id NOT IN (SELECT product_id FROM ref_product)
+           THEN 'product_id has no row in the catalogue (ref_product)'
+         WHEN customer_id NOT IN (SELECT customer_id FROM ref_customer)
+           THEN 'customer_id has no row in the customer pool (ref_customer)'
+         WHEN qty <= 0 OR unit_price_pkr <= 0 OR line_amount_pkr < 0
+           THEN 'qty/price must be positive and amount non-negative'
+         WHEN julianday(sale_date) IS NULL
+              OR julianday(arrival_date) IS NULL
+           THEN 'sale_date/arrival_date is not a valid ISO date'
+         WHEN sale_date > arrival_date
+           THEN 'sale_date is after the batch arrival date'
+         ELSE 'arrived more than 3 days after the sale date' END,
        product_id
-FROM bronze_sales
+FROM bronze_sales b
 WHERE batch_id = :batch_id
   AND sale_id NOT IN (SELECT sale_id FROM silver_sales)
-  AND product_id NOT IN (SELECT product_id FROM ref_product);
+  AND NOT EXISTS (SELECT 1 FROM bronze_sales b2
+                  WHERE b2.batch_id = b.batch_id
+                    AND b2.sale_id = b.sale_id AND b2.rowid < b.rowid
+                    AND b2.product_id IN (SELECT product_id FROM ref_product)
+                    AND b2.customer_id IN (SELECT customer_id FROM ref_customer)
+                    AND b2.qty > 0 AND b2.unit_price_pkr > 0
+                    AND julianday(b2.arrival_date) - julianday(b2.sale_date)
+                        BETWEEN 0 AND 3)
+  AND (product_id NOT IN (SELECT product_id FROM ref_product)
+       OR customer_id NOT IN (SELECT customer_id FROM ref_customer)
+       OR qty <= 0 OR unit_price_pkr <= 0 OR line_amount_pkr < 0
+       OR julianday(sale_date) IS NULL OR julianday(arrival_date) IS NULL
+       OR julianday(arrival_date) - julianday(sale_date) NOT BETWEEN 0 AND 3);
 
--- 3. late beyond the 3-day watermark (not already in silver, product known)
-INSERT OR IGNORE INTO silver_rejected
-    (sale_id, batch_id, reason, detail, product_id)
-SELECT sale_id, :batch_id, 'late_beyond_watermark',
-       'arrived more than 3 days after the sale date',
-       product_id
-FROM bronze_sales
-WHERE batch_id = :batch_id
-  AND sale_id NOT IN (SELECT sale_id FROM silver_sales)
-  AND product_id IN (SELECT product_id FROM ref_product)
-  AND CAST(julianday(arrival_date) - julianday(sale_date) AS INTEGER) > 3;
-
--- 4. silver: first-seen clean rows, totals recomputed
+-- 3. silver: first-seen eligible rows only, totals recomputed
 INSERT OR IGNORE INTO silver_sales
     (sale_id, sale_date, order_id, customer_id, product_id, qty,
      unit_price_pkr, line_amount_pkr, batch_id, is_late, late_days,
@@ -66,31 +104,72 @@ SELECT sale_id, sale_date, order_id, customer_id, product_id, qty,
        CASE WHEN line_amount_pkr <> qty * unit_price_pkr THEN 1 ELSE 0 END,
        CASE WHEN line_amount_pkr <> qty * unit_price_pkr
             THEN line_amount_pkr ELSE NULL END
-FROM bronze_sales
+FROM bronze_sales b
 WHERE batch_id = :batch_id
   AND sale_id NOT IN (SELECT sale_id FROM silver_sales)
   AND product_id IN (SELECT product_id FROM ref_product)
-  AND CAST(julianday(arrival_date) - julianday(sale_date) AS INTEGER) <= 3;
+  AND customer_id IN (SELECT customer_id FROM ref_customer)
+  AND qty > 0 AND unit_price_pkr > 0 AND line_amount_pkr >= 0
+  AND julianday(arrival_date) - julianday(sale_date) BETWEEN 0 AND 3
+  AND rowid = (SELECT MIN(b2.rowid) FROM bronze_sales b2
+               WHERE b2.batch_id = b.batch_id AND b2.sale_id = b.sale_id
+                 AND b2.product_id IN (SELECT product_id FROM ref_product)
+                 AND b2.customer_id IN (SELECT customer_id FROM ref_customer)
+                 AND b2.qty > 0 AND b2.unit_price_pkr > 0
+                 AND julianday(b2.arrival_date) - julianday(b2.sale_date)
+                     BETWEEN 0 AND 3);
 
--- 5. per-batch run log, counted from the tables above
+-- 4. per-batch run log. duplicates_dropped / quarantined count ROWS
+-- (landed - kept split by reason class), so landed = kept +
+-- duplicates + quarantined always, even with repeated copies.
 INSERT OR REPLACE INTO silver_run_log
     (batch_id, file_name, arrival_date, rows_landed, rows_new,
      duplicates_dropped, late_applied, totals_corrected, quarantined)
 SELECT :batch_id,
-       (SELECT file_name FROM bronze_sales
-         WHERE batch_id = :batch_id LIMIT 1),
-       (SELECT arrival_date FROM bronze_sales
-         WHERE batch_id = :batch_id LIMIT 1),
+       COALESCE((SELECT file_name FROM bronze_sales
+                   WHERE batch_id = :batch_id LIMIT 1),
+                (SELECT file_name FROM ingest_state
+                   WHERE batch_id = :batch_id LIMIT 1)),
+       COALESCE((SELECT arrival_date FROM bronze_sales
+                   WHERE batch_id = :batch_id LIMIT 1),
+                (SELECT substr(file_name, 10, 10) FROM ingest_state
+                   WHERE batch_id = :batch_id LIMIT 1)),
        (SELECT COUNT(*) FROM bronze_sales WHERE batch_id = :batch_id),
        (SELECT COUNT(*) FROM silver_sales WHERE batch_id = :batch_id),
-       (SELECT COUNT(*) FROM silver_rejected
-         WHERE batch_id = :batch_id AND reason = 'duplicate'),
+       (SELECT COUNT(*) FROM bronze_sales b WHERE batch_id = :batch_id
+          AND (b.sale_id IN (SELECT sale_id FROM silver_sales
+                               WHERE batch_id <> :batch_id)
+               OR EXISTS (SELECT 1 FROM bronze_sales b2
+                          WHERE b2.batch_id = b.batch_id
+                            AND b2.sale_id = b.sale_id
+                            AND b2.rowid < b.rowid
+                            AND b2.product_id IN
+                                (SELECT product_id FROM ref_product)
+                            AND b2.customer_id IN
+                                (SELECT customer_id FROM ref_customer)
+                            AND b2.qty > 0 AND b2.unit_price_pkr > 0
+                            AND julianday(b2.arrival_date)
+                                - julianday(b2.sale_date) BETWEEN 0 AND 3))),
        (SELECT COUNT(*) FROM silver_sales
          WHERE batch_id = :batch_id AND is_late = 1),
        (SELECT COUNT(*) FROM silver_sales
          WHERE batch_id = :batch_id AND total_corrected = 1),
-       (SELECT COUNT(*) FROM silver_rejected
-         WHERE batch_id = :batch_id AND reason = 'unknown_product');
+       (SELECT COUNT(*) FROM bronze_sales WHERE batch_id = :batch_id)
+       - (SELECT COUNT(*) FROM silver_sales WHERE batch_id = :batch_id)
+       - (SELECT COUNT(*) FROM bronze_sales b WHERE batch_id = :batch_id
+            AND (b.sale_id IN (SELECT sale_id FROM silver_sales
+                                 WHERE batch_id <> :batch_id)
+                 OR EXISTS (SELECT 1 FROM bronze_sales b2
+                            WHERE b2.batch_id = b.batch_id
+                              AND b2.sale_id = b.sale_id
+                              AND b2.rowid < b.rowid
+                              AND b2.product_id IN
+                                  (SELECT product_id FROM ref_product)
+                              AND b2.customer_id IN
+                                  (SELECT customer_id FROM ref_customer)
+                              AND b2.qty > 0 AND b2.unit_price_pkr > 0
+                              AND julianday(b2.arrival_date)
+                                  - julianday(b2.sale_date) BETWEEN 0 AND 3)));
 
 -- == STEP: build_gold ==
 -- Dimensions first (rebuilt from silver + the reference tables, so a
@@ -106,7 +185,8 @@ INSERT INTO dim_product
     (product_id, product_name, category, unit_price_pkr,
      valid_from, valid_to, is_current)
 SELECT product_id, product_name, category, base_price_pkr,
-       '2026-11-02',
+       COALESCE((SELECT MIN(sale_date) FROM silver_sales),
+                '1900-01-01'),
        CASE WHEN price_change_date IS NOT NULL
             THEN date(price_change_date, '-1 day') ELSE NULL END,
        CASE WHEN price_change_date IS NOT NULL THEN 0 ELSE 1 END

@@ -80,6 +80,8 @@ CREATE TABLE IF NOT EXISTS silver_sales (
 -- 'duplicate' = sale_id already in silver (first-seen wins).
 -- 'unknown_product' = product_id has no catalogue row.
 -- 'late_beyond_watermark' = arrived > 3 days after the sale date.
+-- Also: 'unknown_customer', 'invalid_value', 'invalid_date',
+-- 'future_dated' — every refused row carries one named reason.
 CREATE TABLE IF NOT EXISTS silver_rejected (
     sale_id    TEXT NOT NULL,
     batch_id   TEXT NOT NULL,

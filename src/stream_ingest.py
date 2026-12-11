@@ -21,8 +21,9 @@ Usage:  python3 src/stream_ingest.py
 Output: data/processed/beas.db (bronze_sales + ingest_state)
 """
 import csv
+import re
 import sqlite3
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,9 +38,40 @@ SALE_FIELDS = ["sale_id", "sale_date", "order_id", "customer_id",
 
 
 def batch_id_for(fname):
-    """batch_01_2026-11-02_sales_SAMPLE.csv -> (batch_01, 2026-11-02)."""
-    parts = fname.split("_")
-    return parts[0] + "_" + parts[1], parts[2]
+    """batch_01_2026-11-02_sales_SAMPLE.csv -> (batch_01, 2026-11-02).
+    A client file need not carry _SAMPLE, but the batch_<n>_<date>
+    prefix is the contract; anything else is refused by name."""
+    m = re.match(r"^(batch_\d+)_(\d{4}-\d{2}-\d{2})_.*\.csv$", fname)
+    if not m:
+        raise ValueError(
+            f"{fname}: expected batch_<n>_<YYYY-MM-DD>_<name>.csv")
+    date.fromisoformat(m.group(2))  # raises on an impossible date
+    return m.group(1), m.group(2)
+
+
+def validated_rows(f):
+    """Read one landing file; refuse the whole file (nothing loaded)
+    on a missing column or a blank/non-numeric qty or amount, naming
+    the file and row instead of crashing mid-load."""
+    with open(f, newline="") as fh:
+        reader = csv.DictReader(fh)
+        missing = [c for c in SALE_FIELDS
+                   if c not in (reader.fieldnames or [])]
+        if missing:
+            raise ValueError(f"{f.name}: missing column(s) {missing}")
+        rows = list(reader)
+    for i, r in enumerate(rows, start=2):
+        for c in SALE_FIELDS:
+            if r[c] is None or str(r[c]).strip() == "":
+                raise ValueError(f"{f.name} row {i}: blank {c}")
+        try:
+            int(r["qty"]); float(r["unit_price_pkr"])
+            float(r["line_amount_pkr"]); date.fromisoformat(r["sale_date"])
+        except ValueError:
+            raise ValueError(
+                f"{f.name} row {i}: qty/price/amount must be numeric "
+                f"and sale_date an ISO date") from None
+    return rows
 
 
 def main():
@@ -47,7 +79,7 @@ def main():
     conn = sqlite3.connect(DB)
     conn.executescript(SCHEMA.read_text())
 
-    files = sorted(LANDING.glob("batch_*_sales_SAMPLE.csv"))
+    files = sorted(LANDING.glob("batch_*.csv"))
     if not files:
         print("no landing files found in data/landing/")
         return 1
@@ -57,11 +89,15 @@ def main():
 
     total_new = 0
     for f in new_files:
-        batch_id, arrival_date = batch_id_for(f.name)
+        try:
+            batch_id, arrival_date = batch_id_for(f.name)
+            rows = validated_rows(f)
+        except ValueError as e:
+            print(f"refused: {e} — nothing from this file was loaded")
+            conn.close()
+            return 1
         arrival_ts = f"{arrival_date}T08:00:00"
         loaded_at = datetime.now().isoformat(timespec="seconds")
-        with open(f, newline="") as fh:
-            rows = list(csv.DictReader(fh))
         conn.executemany(
             "INSERT INTO bronze_sales "
             "(sale_id, sale_date, order_id, customer_id, product_id, "

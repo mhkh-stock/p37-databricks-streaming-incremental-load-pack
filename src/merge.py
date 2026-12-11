@@ -91,7 +91,9 @@ def main():
     n_products, n_customers = load_refs(conn)
 
     batches = [r[0] for r in conn.execute(
-        "SELECT DISTINCT batch_id FROM bronze_sales ORDER BY batch_id")]
+        "SELECT batch_id FROM ingest_state "
+        "UNION SELECT DISTINCT batch_id FROM bronze_sales "
+        "ORDER BY batch_id")]
     already = {r[0] for r in conn.execute(
         "SELECT batch_id FROM silver_run_log")}
     for batch_id in batches:
@@ -151,6 +153,20 @@ def main():
         "GROUP BY batch_id ORDER BY batch_id")]
     late_rows = [r[0] for r in conn.execute(
         "SELECT sale_id FROM silver_sales WHERE is_late = 1 ORDER BY sale_id")]
+    late_detail = [dict(zip(("sale_id", "sale_date", "arrival_date",
+                             "late_days"), r)) for r in conn.execute(
+        "SELECT s.sale_id, s.sale_date, i.arrival_date, s.late_days "
+        "FROM silver_sales s JOIN (SELECT batch_id, "
+        "MAX(arrival_date) AS arrival_date FROM bronze_sales "
+        "GROUP BY batch_id) i ON i.batch_id = s.batch_id "
+        "WHERE s.is_late = 1 ORDER BY s.sale_id")]
+    scd_detail = [dict(zip(("product_id", "product_name", "versions",
+                            "old_price_pkr", "new_price_pkr",
+                            "valid_from"), r)) for r in conn.execute(
+        "SELECT dp.product_id, dp.product_name, COUNT(*), "
+        "MIN(dp.unit_price_pkr), MAX(dp.unit_price_pkr), "
+        "MAX(dp.valid_from) FROM dim_product dp GROUP BY dp.product_id "
+        "HAVING COUNT(*) > 1")]
     corrected = [dict(zip(("sale_id", "stated_pkr", "correct_pkr"), r))
                  for r in conn.execute(
         "SELECT sale_id, stated_amount_pkr, line_amount_pkr "
@@ -166,13 +182,15 @@ def main():
         "bronze_rows": bronze_total,
         "silver_rows": silver_total,
         "gold_rows": rec["gold_rows"],
-        "gold_revenue_pkr": rec["gold_revenue_pkr"],
-        "silver_revenue_pkr": rec["silver_revenue_pkr"],
+        "gold_revenue_pkr": rec["gold_revenue_pkr"] or 0,
+        "silver_revenue_pkr": rec["silver_revenue_pkr"] or 0,
         "orphan_fact_rows": rec["orphan_fact_rows"],
         "fact_price_mismatch": rec["fact_price_mismatch"],
         "revenue_per_batch": per_batch_rev,
         "rejected": rejected,
         "late_applied_sale_ids": late_rows,
+        "late_applied_detail": late_detail,
+        "scd2_detail": scd_detail,
         "totals_corrected": corrected,
         "scd2_products": scd2,
         "products": n_products,
@@ -187,12 +205,16 @@ def main():
     with open(SUMMARY, "w") as f:
         json.dump(summary, f, indent=2)
     with open(RUN_LOG_CSV, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(batches_log[0]))
+        w = csv.DictWriter(f, fieldnames=list(batches_log[0]) if batches_log
+                           else ["batch_id", "file_name", "arrival_date",
+                                 "rows_landed", "rows_new",
+                                 "duplicates_dropped", "late_applied",
+                                 "totals_corrected", "quarantined"])
         w.writeheader()
         w.writerows(batches_log)
     print(f"gold: {rec['gold_rows']} rows, revenue "
-          f"PKR {rec['gold_revenue_pkr']:,.0f} "
-          f"(silver agrees: {rec['silver_revenue_pkr']:,.0f})")
+          f"PKR {rec['gold_revenue_pkr'] or 0:,.0f} "
+          f"(silver agrees: {rec['silver_revenue_pkr'] or 0:,.0f})")
     print(f"orphan fact rows: {rec['orphan_fact_rows']} | "
           f"fact price mismatches: {rec['fact_price_mismatch']}")
     print(f"wrote {SUMMARY} and {RUN_LOG_CSV}")

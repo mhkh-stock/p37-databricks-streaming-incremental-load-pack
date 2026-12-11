@@ -114,7 +114,7 @@ def main():
         BODY))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph(
-        f"Headline (SAMPLE): <b>{landed} rows landed</b> in 6 batches · "
+        f"Headline (SAMPLE): <b>{landed} rows landed</b> in {len(s['batches'])} batches · "
         f"<b>{kept} clean rows</b> in gold · revenue "
         f"<b>{pkr(revenue)}</b> · {dup} duplicates dropped · {late} late "
         f"rows applied · {corr} total corrected · {quar} rows "
@@ -126,8 +126,8 @@ def main():
              str(b["rows_new"]), str(b["duplicates_dropped"]),
              str(b["late_applied"]), str(b["totals_corrected"]),
              str(b["quarantined"]), pkr(
-                 next(r["revenue_pkr"] for r in s["revenue_per_batch"]
-                      if r["batch_id"] == b["batch_id"]))]
+                 next((r["revenue_pkr"] for r in s["revenue_per_batch"]
+                       if r["batch_id"] == b["batch_id"]), 0))]
             for b in s["batches"]]
     rows.append(["TOTAL", "", str(landed), str(kept), str(dup),
                  str(late), str(corr), str(quar), pkr(revenue)])
@@ -147,35 +147,34 @@ def main():
     story.append(Paragraph("What was fixed — row by row", H2))
     fix_rows = []
     for d in s["rejected"]:
-        if d["reason"] == "duplicate":
-            fix_rows.append([d["sale_id"], "Duplicate",
-                             f"First seen in {d['batch_id']} — the repeat "
-                             f"was dropped; the original row stands."])
-        else:
-            fix_rows.append([d["sale_id"], "Unknown product",
-                             f"Product {d['product_id']} has no catalogue "
-                             f"row — quarantined in {d['batch_id']}, never "
-                             f"reached gold."])
+        fix_rows.append([d["sale_id"], d["reason"].replace("_", " ").title(),
+                         f"{d['detail']} — refused in {d['batch_id']}, "
+                         f"never reached gold."])
     for c in s["totals_corrected"]:
         fix_rows.append([c["sale_id"], "Wrong total",
                          f"Stated {pkr(c['stated_pkr'])}, recomputed "
                          f"{pkr(c['correct_pkr'])} (qty x price)."])
-    for lid in s["late_applied_sale_ids"]:
-        fix_rows.append([lid, "Late row (applied)",
-                         "Sold 2026-11-02, arrived 2026-11-05 — 3 days "
-                         "late, inside the 3-day watermark, so it was "
-                         "applied and flagged is_late = 1."])
+    for d in s.get("late_applied_detail", []):
+        fix_rows.append([d["sale_id"], "Late row (applied)",
+                         f"Sold {d['sale_date']}, arrived "
+                         f"{d['arrival_date']} — {d['late_days']} days "
+                         f"late, inside the 3-day watermark, so it was "
+                         f"applied and flagged is_late = 1."])
     fix_rows.sort(key=lambda r: r[0])
     story.append(styled_table(
         ["Sale", "Problem", "What the pipeline did"],
         fix_rows, [22 * mm, 32 * mm, 91 * mm], align_right_from=99))
     story.append(Spacer(1, 3 * mm))
-    story.append(Paragraph(
-        "Price change (SCD Type 2): Cooking Oil 5L (PRD-04) "
-        "PKR 2,850 → PKR 3,050 from 2026-11-05. dim_product holds two "
-        "versions (15 rows for 14 products); every sale carries the "
-        "price in effect on its sale date — old sales keep the old "
-        "price, provably, row for row.", BODY))
+    for d in s.get("scd2_detail", []):
+        story.append(Paragraph(
+            f"Price change (SCD Type 2): {d['product_name']} "
+            f"({d['product_id']}) {pkr(d['old_price_pkr'])} → "
+            f"{pkr(d['new_price_pkr'])} from {d['valid_from']}. "
+            f"dim_product holds {d['versions']} versions "
+            f"({s['dim_product_rows']} rows for {s['products']} "
+            f"products); every sale carries the price in effect on "
+            f"its sale date — old sales keep the old price, provably, "
+            f"row for row.", BODY))
     story.append(Spacer(1, 4 * mm))
 
     story.append(Paragraph("Gold totals — what the warehouse now holds",
@@ -195,7 +194,7 @@ def main():
         f"Top 5 products by revenue: {top}.", BODY))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph(
-        "Gold and silver agree exactly: the same 580 rows and the same "
+        f"Gold and silver agree exactly: the same {s['gold_rows']} rows and the same "
         f"{pkr(revenue)} — the reconcile queries in sql/transforms.sql "
         "prove it, and src/checks.py re-proves it from the raw files.",
         BODY))
