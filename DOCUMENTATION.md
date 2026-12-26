@@ -273,7 +273,7 @@ The watermark is 3 days. A row arriving more than 3 days after its sale date is 
 
 The two planted late rows sit exactly on the boundary: 3 days late, applied. No sample row crosses it. The checks still prove the boundary rule on variant data, described in section 9.
 
-The number 3 is written into the SQL in several places. It is not a setting. Changing the watermark means editing `sql/transforms.sql`, and the summary JSON hardcodes `watermark_days: 3` in `src/merge.py` as well. My README tells a client to set the watermark in `sql/schema.sql`. That is wrong. The schema file only mentions the rule in comments. The rule itself lives in the transforms. Section 12 records this.
+The number 3 is written into the SQL in several places. It is not a setting. Changing the watermark means editing `sql/transforms.sql`, and the summary JSON hardcodes `watermark_days: 3` in `src/merge.py` as well. The README points a client at `sql/transforms.sql` (and the `watermark_days` value in `src/merge.py`) to change it; `sql/schema.sql` only mentions the rule in comments.
 
 ### Building gold
 
@@ -483,7 +483,7 @@ I state these plainly. Some are design limits of a simulation. Some are real gap
 
 **First-seen wins means no corrections.** A re-sent sale with fixed values is dropped as a duplicate. The original row stands. There is no update branch. The same applies to healing. If a quarantined product is later added to the catalogue, the row does not heal on re-run, because its batch is already in the run log and is skipped. Recovery means removing the batch from the log, or rebuilding the database, by hand.
 
-**The watermark is hardcoded.** The 3-day rule is written as `BETWEEN 0 AND 3` in several places in `sql/transforms.sql`, and `src/merge.py` hardcodes `watermark_days: 3` in the summary. My README tells a client to set the watermark in `sql/schema.sql`. That instruction is wrong. The schema file only comments on the rule. I am recording it here rather than hiding it. The README and code are unchanged by this document.
+**The watermark is hardcoded.** The 3-day rule is written as `BETWEEN 0 AND 3` in several places in `sql/transforms.sql`, and `src/merge.py` hardcodes `watermark_days: 3` in the summary. The README names `sql/transforms.sql` (plus `watermark_days` in `src/merge.py`) as the place to change it; `sql/schema.sql` only comments on the rule.
 
 **One price change per product.** The catalogue format has one change date and one new price per product. The dimension builder makes at most two versions. A product whose price changes twice in the period cannot be represented. Also, the first version's `valid_from` is the earliest sale date in silver, not a real effective date. And the summary's old and new price labels come from the minimum and maximum version prices. If a price ever fell instead of rising, those labels would swap.
 

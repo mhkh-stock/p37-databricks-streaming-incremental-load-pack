@@ -242,7 +242,9 @@ python3 src/checks.py          # verification suite — expect all passing
 
 To reuse it for a real client: point `src/stream_ingest.py` at
 their landing folder, load their catalogue and customers into
-`data/raw/`, set their watermark in `sql/schema.sql` and their
+`data/raw/`, set their watermark in `sql/transforms.sql` (the
+`BETWEEN 0 AND 3` tests; `src/merge.py` also records
+`watermark_days` in the summary) and their
 price changes in the catalogue — then re-run steps 3–5. The
 merge, the workbook and the PDF rebuild themselves from the new
 rows, and `sql/transforms.sql` stays with the client as the kept,
